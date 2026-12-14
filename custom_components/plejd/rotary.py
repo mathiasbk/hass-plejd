@@ -26,7 +26,7 @@ FULL_SCALE = 0xFFFF
 # Limit which dials become rotary entities, by Plejd device id (the BLE MAC
 # without colons, e.g. "E5DB5E920F60"). Empty set = every RotateMesh dial.
 # Scoped to one device by default so a trial does not touch other working dials.
-ONLY_DEVICE_IDS = {"E5DB5E920F60"}
+ONLY_DEVICE_IDS = {"E5DB5E920F60", "D4C0F89CE485"}
 
 
 class PlejdRotary(PlejdInput):
