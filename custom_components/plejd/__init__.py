@@ -13,6 +13,7 @@ from homeassistant.helpers.device_registry import DeviceEntry
 
 from .const import DOMAIN, CONF_SITE_ID
 from .plejd_site import PlejdSite, ConnectionError, AuthenticationError
+from .rotary import install_rotary_support
 
 PLATFORMS = [
     Platform.LIGHT,
@@ -29,6 +30,8 @@ PLATFORMS = [
 
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
     """Set up a Plejd mesh for a config entry."""
+
+    install_rotary_support()
 
     hass.data.setdefault(DOMAIN, {})
 

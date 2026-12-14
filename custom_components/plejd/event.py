@@ -9,6 +9,7 @@ from homeassistant.util import Throttle
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .plejd_site import dt, get_plejd_site_from_config_entry, PlejdSite
+from .rotary import ROTARY_TYPE, PlejdRotary
 from .plejd_entity import PlejdDeviceBaseEntity
 
 import logging
@@ -43,6 +44,16 @@ async def async_setup_entry(
 
     site.register_platform_add_device_callback(
         async_add_scene_event, dt.PlejdDeviceType.SCENE
+    )
+
+    @callback
+    def async_add_rotary_event(device: PlejdRotary, site: PlejdSite):
+        """Add rotary dial events from Plejd."""
+        entity = PlejdRotaryEvent(device)
+        async_add_entities([entity])
+
+    site.register_platform_add_device_callback(
+        async_add_rotary_event, ROTARY_TYPE
     )
 
 
@@ -107,3 +118,43 @@ class PlejdButtonEvent(PlejdDeviceBaseEntity, EventEntity):
             self._trigger_event("press")
         elif action == "release":
             self._trigger_event("release")
+
+
+class PlejdRotaryEvent(PlejdDeviceBaseEntity, EventEntity):
+    """Event for rotary dial actions (e.g. WRT-01) in Plejd."""
+
+    _attr_has_entity_name = True
+    _attr_event_types = ["rotate_cw", "rotate_ccw", "press"]
+
+    def __init__(self, device: PlejdRotary) -> None:
+        """Set up event."""
+        super().__init__(device)
+        self.device: PlejdRotary
+
+    @property
+    def name(self) -> str:
+        """Return the name of the event entity."""
+        return "Dial"
+
+    @property
+    def unique_id(self) -> str:
+        """Return unique identifier for the event entity."""
+        return super().unique_id + ":rotary"
+
+    @callback
+    def _handle_update(self, event) -> None:
+        """When the dial is turned or pushed from Plejd."""
+        if event.get("action") == "press":
+            self._trigger_event("press")
+            return
+        if "direction" in event:
+            direction = event.get("direction")
+            attrs = {
+                "rotation": event.get("rotation"),
+                "brightness": event.get("brightness"),
+                "brightness_pct": event.get("brightness_pct"),
+            }
+            if direction > 0:
+                self._trigger_event("rotate_cw", attrs)
+            elif direction < 0:
+                self._trigger_event("rotate_ccw", attrs)
