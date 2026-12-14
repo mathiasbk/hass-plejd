@@ -9,7 +9,8 @@ from homeassistant.core import callback, HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .plejd_site import dt, get_plejd_site_from_config_entry, PlejdSite
-from .plejd_entity import PlejdDeviceDiagnosticEntity
+from .rotary import ROTARY_TYPE, PlejdRotary
+from .plejd_entity import PlejdDeviceDiagnosticEntity, PlejdDeviceBaseEntity
 
 
 async def async_setup_entry(
@@ -28,6 +29,15 @@ async def async_setup_entry(
         async_add_entities([last_seen, rssi])
 
     site.register_platform_add_device_callback(async_add_diagnostic_sensors, "HW")
+
+    @callback
+    def async_add_rotary_level(device: PlejdRotary, site: PlejdSite):
+        """Add a level sensor tracking a rotary dial (e.g. WRT-01)."""
+        async_add_entities([PlejdRotaryLevelSensor(device)])
+
+    site.register_platform_add_device_callback(
+        async_add_rotary_level, ROTARY_TYPE
+    )
 
 
 class PlejdLastSeenSensor(PlejdDeviceDiagnosticEntity, SensorEntity):
@@ -75,3 +85,37 @@ class PlejdRSSISensor(PlejdDeviceDiagnosticEntity, SensorEntity):
     def _handle_update(self) -> None:
         """When device is seen."""
         self._data["rssi"] = self.device.hw.rssi
+
+
+class PlejdRotaryLevelSensor(PlejdDeviceBaseEntity, SensorEntity):
+    """Current level (0-100%) reported by a rotary dial.
+
+    The dial broadcasts its accumulated position onto the mesh; this mirrors it
+    so an automation can copy it to any light's brightness.
+    """
+
+    _attr_name = "Level"
+    _attr_native_unit_of_measurement = "%"
+    _attr_icon = "mdi:knob"
+
+    def __init__(self, device: PlejdRotary) -> None:
+        """Set up level sensor."""
+        SensorEntity.__init__(self)
+        PlejdDeviceBaseEntity.__init__(self, device)
+        self.device: PlejdRotary
+
+    @property
+    def unique_id(self):
+        """Return unique identifier for the entity."""
+        return ":".join(self.device.identifier) + ":level"
+
+    @property
+    def native_value(self):
+        return self._data.get("brightness_pct")
+
+    @property
+    def extra_state_attributes(self):
+        return {
+            "rotation": self._data.get("rotation"),
+            "brightness": self._data.get("brightness"),
+        }

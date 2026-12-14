@@ -1,5 +1,60 @@
 # Plejd integration for Home Assistant
 
+> **Fork med WRT-01-støtte.** Dette er en personlig fork av
+> [thomasloven/hass-plejd](https://github.com/thomasloven/hass-plejd) som i tillegg
+> dekoder **vridning (dimming) og trykk på WRT-01-dreiebryteren** og eksponerer det i
+> Home Assistant. All opprinnelig funksjonalitet er uendret. Æren for selve
+> integrasjonen går til [@thomasloven](https://github.com/thomasloven); dette
+> tillegget er ikke en del av oppstrøms og er ikke sendt inn som PR.
+>
+> **Hva forken legger til (for enheter i `ONLY_DEVICE_IDS` i `rotary.py`):**
+> - `event.<navn>_dial` med hendelsene `rotate_cw`, `rotate_ccw`, `press`
+> - `sensor.<navn>_level` (0–100 %) som speiler dreiebryterens posisjon
+>
+> En uparet WRT-01 kringkaster vridningen kryptert på Plejd-meshet (ikke i
+> annonseringer). Forken fanger `0x0098` (nivå) og `0x0016` (trykk) fra bryterens
+> egen mesh-adresse. Som standard er støtten avgrenset til BLE-id-en i
+> `ONLY_DEVICE_IDS` øverst i `custom_components/plejd/rotary.py` – endre settet til
+> dine egne id-er, eller tøm det (`set()`) for å slå på rotasjon for **alle**
+> `RotateMesh`-innganger. Merk: en enhet som blir en dial, slutter å eksponere sin
+> vanlige `_pressed`-knappentitet.
+>
+> **Installer denne forken via HACS:** HACS → tre prikker → *Custom repositories* →
+> lim inn `https://github.com/mathiasbk/hass-plejd`, kategori *Integration* → legg
+> til, installer, og start HA på nytt. (Fjern eventuelt den offisielle Plejd-HACS-en
+> først, så de ikke overskriver hverandre.)
+>
+> **Automasjonseksempel** (speil dial-nivå til en lampe, og toggle på trykk):
+> ```yaml
+> - alias: WRT dim
+>   triggers:
+>     - trigger: state
+>       entity_id: sensor.<navn>_level
+>   conditions:
+>     - "{{ trigger.to_state.state not in ['unknown','unavailable'] }}"
+>   actions:
+>     - choose:
+>         - conditions: "{{ (trigger.to_state.state | int) <= 0 }}"
+>           sequence:
+>             - action: light.turn_off
+>               target: {entity_id: light.<din_lampe>}
+>       default:
+>         - action: light.turn_on
+>           target: {entity_id: light.<din_lampe>}
+>           data: {brightness_pct: "{{ trigger.to_state.state | int }}"}
+>   mode: restart
+> - alias: WRT trykk
+>   triggers:
+>     - trigger: state
+>       entity_id: event.<navn>_dial
+>   conditions:
+>     - "{{ trigger.to_state.attributes.event_type == 'press' }}"
+>   actions:
+>     - action: light.toggle
+>       target: {entity_id: light.<din_lampe>}
+>   mode: single
+> ```
+
 <img src="https://github.com/thomasloven/hass_plejd/assets/1299821/39d94f4b-bb56-43b3-9177-5be20cd91508" width="50%">
 
 Connects to your [Plejd](https://www.plejd.com) devices using your Home Assistant Bluetooth.

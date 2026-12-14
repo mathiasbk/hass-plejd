@@ -25,5 +25,5 @@
     "pyplejd==0.22.2",
     "pydantic"
   ],
-  "version": "0.22.2"
+  "version": "0.22.2.1"
 }
