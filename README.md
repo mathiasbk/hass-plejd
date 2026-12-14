@@ -1,30 +1,30 @@
 # Plejd integration for Home Assistant
 
-> **Fork med WRT-01-støtte.** Dette er en personlig fork av
-> [thomasloven/hass-plejd](https://github.com/thomasloven/hass-plejd) som i tillegg
-> dekoder **vridning (dimming) og trykk på WRT-01-dreiebryteren** og eksponerer det i
-> Home Assistant. All opprinnelig funksjonalitet er uendret. Æren for selve
-> integrasjonen går til [@thomasloven](https://github.com/thomasloven); dette
-> tillegget er ikke en del av oppstrøms og er ikke sendt inn som PR.
+> **Fork with WRT-01 support.** This is a personal fork of
+> [thomasloven/hass-plejd](https://github.com/thomasloven/hass-plejd) that additionally
+> decodes **rotation (dimming) and press on the WRT-01 rotary dial** and exposes it in
+> Home Assistant. All original functionality is unchanged. Credit for the integration
+> itself goes to [@thomasloven](https://github.com/thomasloven); this addition is not
+> part of upstream and has not been submitted as a PR.
 >
-> **Hva forken legger til (for enheter i `ONLY_DEVICE_IDS` i `rotary.py`):**
-> - `event.<navn>_dial` med hendelsene `rotate_cw`, `rotate_ccw`, `press`
-> - `sensor.<navn>_level` (0–100 %) som speiler dreiebryterens posisjon
+> **What the fork adds (for devices listed in `ONLY_DEVICE_IDS` in `rotary.py`):**
+> - `event.<name>_dial` with the events `rotate_cw`, `rotate_ccw`, `press`
+> - `sensor.<name>_level` (0–100%) mirroring the dial's position
 >
-> En uparet WRT-01 kringkaster vridningen kryptert på Plejd-meshet (ikke i
-> annonseringer). Forken fanger `0x0098` (nivå) og `0x0016` (trykk) fra bryterens
-> egen mesh-adresse. Som standard er støtten avgrenset til BLE-id-en i
-> `ONLY_DEVICE_IDS` øverst i `custom_components/plejd/rotary.py` – endre settet til
-> dine egne id-er, eller tøm det (`set()`) for å slå på rotasjon for **alle**
-> `RotateMesh`-innganger. Merk: en enhet som blir en dial, slutter å eksponere sin
-> vanlige `_pressed`-knappentitet.
+> An unpaired WRT-01 broadcasts its rotation encrypted on the Plejd mesh (not in
+> advertisements). The fork captures `0x0098` (level) and `0x0016` (press) from the
+> switch's own mesh address. By default, support is scoped to the BLE id in
+> `ONLY_DEVICE_IDS` at the top of `custom_components/plejd/rotary.py` — change the set
+> to your own ids, or empty it (`set()`) to enable rotation for **all** `RotateMesh`
+> inputs. Note: a device that becomes a dial stops exposing its regular `_pressed`
+> button entity.
 >
-> **Installer denne forken via HACS:** HACS → tre prikker → *Custom repositories* →
-> lim inn `https://github.com/mathiasbk/hass-plejd`, kategori *Integration* → legg
-> til, installer, og start HA på nytt. (Fjern eventuelt den offisielle Plejd-HACS-en
-> først, så de ikke overskriver hverandre.)
+> **Install this fork via HACS:** HACS → three dots → *Custom repositories* → paste
+> `https://github.com/mathiasbk/hass-plejd`, category *Integration* → add, install,
+> and restart HA. (Remove the official Plejd HACS entry first so they don't overwrite
+> each other.)
 >
-> **Automasjonseksempel** (speil dial-nivå til en lampe, og toggle på trykk):
+> **Automation example** (mirror the dial level to a light, and toggle on press):
 > ```yaml
 > - alias: WRT dim
 >   triggers:
